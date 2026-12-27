@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lint & type tools
-        run: pip install --upgrade pip ruff mypy django-stubs djangorestframework-stubs types-redis
+        run: pip install --upgrade pip && pip install ".[dev]"
       - name: Ruff lint
         run: ruff check apps config public_api tests scripts
       - name: Ruff format check
@@ -90,7 +90,9 @@ jobs:
       - name: Run pytest with coverage (>=80%)
         run: pytest --cov=apps --cov=public_api --cov-report=term-missing --cov-fail-under=80
       - name: Dependency vulnerability scan (pip-audit)
-        run: pip-audit --strict
+        run: |
+          pip freeze --exclude-editable | grep -viE '^(teamflow-saas|pip-audit)=' > /tmp/audit-reqs.txt
+          pip-audit -r /tmp/audit-reqs.txt --strict
 
   docker-build-and-scan:
     runs-on: ubuntu-latest

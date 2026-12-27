@@ -14,7 +14,7 @@ from apps.tenancy.pagination import InvalidCursorError
 class DomainError(APIException):
     """Base domain exception surfaced from service layer."""
 
-    status_code = status.HTTP_400_BAD_REQUEST
+    status_code: int = status.HTTP_400_BAD_REQUEST
     default_code = "domain_error"
     default_detail = "The request could not be completed."
 

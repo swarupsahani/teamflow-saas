@@ -8,7 +8,6 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -16,6 +15,7 @@ from django.utils.text import slugify
 from apps.audit.services import AuditService
 from apps.billing.models import BillingAccount
 from apps.comments.models import Comment
+from apps.identity.models import User
 from apps.notifications.services import NotificationService
 from apps.projects.models import Project, ProjectStatus
 from apps.tasks.models import Task, TaskStatus
@@ -30,8 +30,6 @@ from apps.tenancy.repositories import (
     TenantRepository,
 )
 from apps.tenancy.rls import set_tenant_context, tenant_db_context
-
-User = get_user_model()
 
 
 def _hash_token(raw_token: str) -> str:

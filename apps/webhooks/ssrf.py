@@ -81,7 +81,7 @@ def validate_webhook_url(url: str, *, allow_http: bool = False) -> list[str]:
 
     resolved_ips: list[str] = []
     for entry in addr_info:
-        ip_str = entry[4][0]
+        ip_str = str(entry[4][0])
         ip_obj = ipaddress.ip_address(ip_str)
         if _is_forbidden_ip(ip_obj):
             raise UnsafeWebhookURLError(

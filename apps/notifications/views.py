@@ -26,7 +26,7 @@ class NotificationListView(APIView):
         tenant_id = get_auth_context(request)["tenant_id"]
         with tenant_db_context(tenant_id):
             rows = list(
-                Notification.objects.filter(tenant_id=tenant_id, user_id=request.user.id)[:50]
+                Notification.objects.filter(tenant_id=tenant_id, user_id=request.user.pk)[:50]
             )
         return Response({"data": NotificationSerializer(rows, many=True).data})
 
@@ -39,7 +39,7 @@ class NotificationMarkReadView(APIView):
         tenant_id = get_auth_context(request)["tenant_id"]
         with tenant_db_context(tenant_id):
             updated = Notification.objects.filter(
-                tenant_id=tenant_id, user_id=request.user.id, id=notification_id
+                tenant_id=tenant_id, user_id=request.user.pk, id=notification_id
             ).update(is_read=True)
         if not updated:
             return Response(

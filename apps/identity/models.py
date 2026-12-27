@@ -56,7 +56,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []
 
-    objects = UserManager()
+    objects: UserManager = UserManager()  # type: ignore[misc, assignment]
 
     class Meta:
         db_table = "users"

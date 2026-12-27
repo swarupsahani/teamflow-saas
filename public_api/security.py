@@ -106,7 +106,7 @@ async def decode_and_verify_jwt(token: str) -> dict[str, Any]:
         public_key = jwt.algorithms.RSAAlgorithm.from_jwk(jwk)
         return jwt.decode(
             token,
-            public_key,
+            public_key,  # type: ignore[arg-type]
             algorithms=["RS256"],
             audience=settings.jwt_audience,
             issuer=settings.jwt_issuer,

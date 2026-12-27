@@ -184,7 +184,7 @@ class AuthService:
         public_key = jwt.algorithms.RSAAlgorithm.from_jwk(key.public_jwk)
         return jwt.decode(
             token,
-            public_key,
+            public_key,  # type: ignore[arg-type]
             algorithms=["RS256"],
             audience=settings.JWT_AUDIENCE,
             issuer=settings.JWT_ISSUER,
@@ -251,7 +251,7 @@ class AuthService:
         resolved = cls._resolve_membership_for_auth(user.id, tenant_slug) if user else None
 
         if user is None or not user.check_password(password):
-            if resolved is not None:
+            if user is not None and resolved is not None:
                 tenant_hint, _ = resolved
                 with tenant_db_context(tenant_hint.id):
                     AuditService.record(

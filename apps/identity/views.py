@@ -83,7 +83,7 @@ class LogoutView(APIView):
         actor = request.user if request.user and request.user.is_authenticated else None
         AuthService.logout(
             raw_refresh_token=serializer.validated_data["refresh_token"],
-            actor=actor,
+            actor=actor,  # type: ignore[arg-type]
             tenant_id=ctx.get("tenant_id"),
             ip_address=_client_ip(request),
         )
@@ -115,7 +115,7 @@ class OAuthClientListCreateView(APIView):
         tenant_id = get_auth_context(request)["tenant_id"]
         client, raw_secret = AuthService.create_oauth_client(
             tenant_id=tenant_id,
-            actor=request.user,
+            actor=request.user,  # type: ignore[arg-type]
             name=serializer.validated_data["name"],
             scopes=serializer.validated_data["scopes"],
             ip_address=_client_ip(request),
