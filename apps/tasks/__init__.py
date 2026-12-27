@@ -1,0 +1,1 @@
+"""Tasks core domain application."""

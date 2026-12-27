@@ -1,0 +1,24 @@
+meta {
+  name: OAuth2 Client Credentials Token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/oauth/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: client_credentials
+  client_id: {{client_id}}
+  client_secret: {{client_secret}}
+  scope: projects:read projects:write tasks:read tasks:write comments:read comments:write
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setEnvVar("access_token", res.body.access_token);
+  }
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Get Dashboard Stats (Cached)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/dashboard/stats/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}

@@ -1,0 +1,15 @@
+meta {
+  name: List Tasks (Keyset)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/tasks?limit=20&sort=-created_at&status=open
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}

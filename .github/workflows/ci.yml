@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install lint & type tools
+        run: pip install --upgrade pip ruff mypy django-stubs djangorestframework-stubs types-redis
+      - name: Ruff lint
+        run: ruff check apps config public_api tests scripts
+      - name: Ruff format check
+        run: ruff format --check apps config public_api tests scripts
+      - name: Mypy type check
+        run: mypy apps config public_api
+
+  test-and-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: teamflow
+          POSTGRES_USER: teamflow_admin
+          POSTGRES_PASSWORD: ci-admin-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U teamflow_admin -d teamflow"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      MIGRATION_DATABASE_URL: postgresql://teamflow_admin:ci-admin-password@127.0.0.1:5432/teamflow
+      FASTAPI_MIGRATION_DATABASE_URL: postgresql://teamflow_admin:ci-admin-password@127.0.0.1:5432/teamflow
+      DATABASE_URL: postgresql://teamflow_admin:ci-admin-password@127.0.0.1:5432/teamflow
+      APP_TEST_DATABASE_URL: postgresql://teamflow_app:local-dev-app-password-change-me@127.0.0.1:5432/teamflow
+      FASTAPI_DATABASE_URL: postgresql+asyncpg://teamflow_app:local-dev-app-password-change-me@127.0.0.1:5432/teamflow
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CELERY_BROKER_URL: redis://127.0.0.1:6379/1
+      CELERY_RESULT_BACKEND: redis://127.0.0.1:6379/2
+      CHANNEL_LAYER_REDIS_URL: redis://127.0.0.1:6379/3
+      USE_REDIS_CACHE_IN_TESTS: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install ".[dev]"
+      - name: Generate Django migrations (first-run bootstrap) & migrate
+        run: |
+          python manage.py makemigrations --noinput
+          python manage.py migrate --noinput
+          alembic upgrade head
+          psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/apply_rls.sql
+      - name: Django deploy security checks
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_SECRET_KEY: ci-only-strong-random-secret-key-0123456789abcdefghijklmnopqrstuvwxyz
+          DJANGO_ALLOWED_HOSTS: teamflow.example.com
+        run: python manage.py check --deploy
+      - name: Run pytest with coverage (>=80%)
+        run: pytest --cov=apps --cov=public_api --cov-report=term-missing --cov-fail-under=80
+      - name: Dependency vulnerability scan (pip-audit)
+        run: pip-audit --strict
+
+  docker-build-and-scan:
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build multi-stage Docker image
+        run: docker build -t teamflow-saas:ci .
+      - name: Run Trivy image vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: teamflow-saas:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL

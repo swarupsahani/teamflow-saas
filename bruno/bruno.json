@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "TeamFlow SaaS",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

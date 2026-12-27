@@ -1,0 +1,22 @@
+meta {
+  name: Signup Tenant
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/auth/signup/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "company_name": "KIIT Software Solutions",
+    "slug": "kiit-software",
+    "email": "owner@kiit-demo.example",
+    "full_name": "Aarav Panda",
+    "password": "DemoPass123!",
+    "plan": "pro"
+  }
+}

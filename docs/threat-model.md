@@ -1,0 +1,20 @@
+# TeamFlow SaaS — Security Threat Model (OWASP API Security Top 10:2023)
+
+| Risk | Threat Scenario | TeamFlow Mitigation | Primary Implementation |
+| --- | --- | --- | --- |
+| **API1: Broken Object Level Authorization** | Tenant B requests Tenant A's project/task/comment UUID directly | Mandatory tenant-scoped queries **plus** forced PostgreSQL RLS using transaction-local `app.tenant_id` with non-owner `teamflow_app` role; member-level ownership checks on task/comment updates | `apps/tenancy/rls.py`, `scripts/apply_rls.sql`, `apps/tasks/services.py`, `public_api/database.py` |
+| **API2: Broken Authentication** | Credential stuffing, forged JWTs, stolen refresh tokens | Argon2 hashing, RS256 JWTs with 15m TTL, JWKS rotation, refresh token rotation with `family_id` replay revocation | `apps/identity/services.py`, `public_api/security.py`, `config/settings/base.py` |
+| **API3: Broken Object Property Level Authorization** | Mass assignment (`tenant_id`, `role`, `is_staff` injected into JSON body) | Explicit DRF serializers & Pydantic v2 schemas with `model_config = ConfigDict(extra="forbid")`; sensitive fields (`secret_hash`, `private_key_pem`) excluded from responses | `public_api/schemas/v1.py`, `apps/*/views.py` |
+| **API4: Unrestricted Resource Consumption** | Brute-force list queries, unbounded pagination, tenant noisy-neighbor | Atomic Redis Lua per-tenant rate limiter (`free: 60/min`, `pro: 300/min`, `business: 1000/min`) returning `429` + `Retry-After`; capped keyset pagination (`max_limit=100`); webhook response byte cap | `public_api/rate_limit.py`, `public_api/pagination.py`, `apps/webhooks/tasks.py` |
+| **API5: Broken Function Level Authorization** | Read-only user deletes a project or integration client calls billing | Role permission matrix (`owner`, `admin`, `member`, `read-only`) in Django and `require_scope(...)` dependency in FastAPI | `apps/tenancy/permissions.py`, `public_api/security.py` |
+| **API6: Unrestricted Access to Sensitive Business Flows** | Duplicate resource creation on network retries or concurrent submissions | Mandatory `Idempotency-Key` header on all FastAPI POST create routes with atomic `INSERT ... ON CONFLICT DO NOTHING` and payload hash verification (`400`/`409`) | `public_api/idempotency.py` |
+| **API7: Server Side Request Forgery (SSRF)** | Tenant registers webhook pointing to `169.254.169.254`, `127.0.0.1`, or internal Docker service | HTTPS-only enforcement in prod, blocks private/loopback/link-local/CGNAT/multicast/reserved IPs & `.local`/`.internal` hostnames, validates DNS records at registration **and** delivery time, disables HTTP redirects | `apps/webhooks/ssrf.py`, `apps/webhooks/tasks.py` |
+| **API8: Security Misconfiguration** | Wildcard CORS/hosts, debug enabled, insecure cookies, pickle RCE in Celery, root container | Strict CORS allow-list, prod `check --deploy` hardening, JSON-only Celery serialization, non-root `teamflow` Docker user, env-based secrets, TLS via Nginx | `config/settings/prod.py`, `Dockerfile`, `infrastructure/nginx/nginx.conf` |
+| **API9: Improper Inventory Management** | Undocumented shadow endpoints | Versioned Public API (`/api/v1/`), exported OpenAPI 3 schemas for both Django and FastAPI, documented migration boundary | `scripts/export_openapi.py`, `public_api/main.py` |
+| **API10: Unsafe Consumption of APIs** | Malicious/hung webhook target stalls worker or returns huge body | Strict connect/read timeouts (`5s`), `follow_redirects=False`, streaming response cap (`64 KiB`), exponential backoff capped retries | `apps/webhooks/tasks.py` |
+
+## Additional Hardening
+
+- **Audit logging:** Records login success/failure, logout, role changes, deletes, OAuth client creation, and webhook changes.
+- **Secret scrubbing:** `structlog` processor (`redact_sensitive_fields`) strips keys matching `password`, `secret`, `token`, `authorization`, `api_key`, `cookie`, and `private_key`.
+- **Supply chain & image security:** CI runs `pip-audit --strict` and Trivy scanning (`HIGH,CRITICAL` exit code `1`).

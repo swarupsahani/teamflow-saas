@@ -1,0 +1,57 @@
+"""WebSocket tests with Channels WebsocketCommunicator verifying JWT auth & tenant isolation."""
+
+from __future__ import annotations
+
+import pytest
+from channels.routing import URLRouter
+from channels.testing import WebsocketCommunicator
+
+from apps.notifications.routing import websocket_urlpatterns
+from apps.notifications.services import NotificationService
+from apps.notifications.ws_auth import JWTAuthMiddleware
+
+
+def _ws_app():
+    return JWTAuthMiddleware(URLRouter(websocket_urlpatterns))
+
+
+@pytest.mark.asyncio
+@pytest.mark.django_db(transaction=True)
+async def test_websocket_rejects_unauthenticated_client():
+    communicator = WebsocketCommunicator(_ws_app(), "/ws/workspace/")
+    connected, _subprotocol = await communicator.connect()
+    assert connected is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.django_db(transaction=True)
+async def test_websocket_isolates_events_per_tenant(tenant_a, tenant_b):
+    comm_a = WebsocketCommunicator(_ws_app(), f"/ws/workspace/?token={tenant_a['access_token']}")
+    comm_b = WebsocketCommunicator(_ws_app(), f"/ws/workspace/?token={tenant_b['access_token']}")
+
+    ok_a, _ = await comm_a.connect()
+    ok_b, _ = await comm_b.connect()
+    assert ok_a is True and ok_b is True
+
+    welcome_a = await comm_a.receive_json_from()
+    welcome_b = await comm_b.receive_json_from()
+    assert welcome_a["data"]["tenant_id"] == str(tenant_a["tenant"].id)
+    assert welcome_b["data"]["tenant_id"] == str(tenant_b["tenant"].id)
+
+    # Broadcast ONLY to Tenant A
+    NotificationService.broadcast_event(
+        tenant_id=tenant_a["tenant"].id,
+        event="task.created",
+        data={"title": "Isolated Task"},
+        on_commit=False,
+    )
+
+    msg_a = await comm_a.receive_json_from()
+    assert msg_a["event"] == "task.created"
+    assert msg_a["data"]["title"] == "Isolated Task"
+
+    # Tenant B must receive nothing
+    assert await comm_b.receive_nothing(timeout=0.2) is True
+
+    await comm_a.disconnect()
+    await comm_b.disconnect()

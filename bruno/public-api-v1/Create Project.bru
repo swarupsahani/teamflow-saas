@@ -1,0 +1,33 @@
+meta {
+  name: Create Project (Idempotent)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/v1/projects
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "name": "College Management System",
+    "description": "MCA capstone multi-tenant project",
+    "status": "active"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("project_id", res.body.id);
+  }
+}
