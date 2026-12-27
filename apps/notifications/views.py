@@ -42,5 +42,7 @@ class NotificationMarkReadView(APIView):
                 tenant_id=tenant_id, user_id=request.user.id, id=notification_id
             ).update(is_read=True)
         if not updated:
-            return Response({"error": {"code": "not_found", "message": "Notification not found."}}, status=404)
+            return Response(
+                {"error": {"code": "not_found", "message": "Notification not found."}}, status=404
+            )
         return Response({"status": "read"})

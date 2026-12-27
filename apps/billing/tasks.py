@@ -56,27 +56,27 @@ def _count_api_requests(tenant_id: str, target_date: date) -> int:
 def aggregate_tenant_usage(self, tenant_id: str, target_date_iso: str) -> dict[str, Any]:
     """Fan-out worker task aggregating daily metrics for a single tenant under RLS."""
     target_date = date.fromisoformat(target_date_iso)
-    with TASK_DURATION.labels(task_name="aggregate_tenant_usage").time():
-        with tenant_db_context(tenant_id):
-            project_count = Project.objects.filter(tenant_id=tenant_id).count()
-            task_count = Task.objects.filter(tenant_id=tenant_id).count()
-            comment_count = Comment.objects.filter(tenant_id=tenant_id).count()
-            active_members = Membership.objects.filter(
-                tenant_id=tenant_id, is_active=True
-            ).count()
-            request_count = _count_api_requests(tenant_id, target_date)
+    with (
+        TASK_DURATION.labels(task_name="aggregate_tenant_usage").time(),
+        tenant_db_context(tenant_id),
+    ):
+        project_count = Project.objects.filter(tenant_id=tenant_id).count()
+        task_count = Task.objects.filter(tenant_id=tenant_id).count()
+        comment_count = Comment.objects.filter(tenant_id=tenant_id).count()
+        active_members = Membership.objects.filter(tenant_id=tenant_id, is_active=True).count()
+        request_count = _count_api_requests(tenant_id, target_date)
 
-            UsageRecord.objects.update_or_create(
-                tenant_id=tenant_id,
-                date=target_date,
-                defaults={
-                    "request_count": request_count,
-                    "project_count": project_count,
-                    "task_count": task_count,
-                    "comment_count": comment_count,
-                    "active_members": active_members,
-                },
-            )
+        UsageRecord.objects.update_or_create(
+            tenant_id=tenant_id,
+            date=target_date,
+            defaults={
+                "request_count": request_count,
+                "project_count": project_count,
+                "task_count": task_count,
+                "comment_count": comment_count,
+                "active_members": active_members,
+            },
+        )
     result = {
         "tenant_id": tenant_id,
         "date": target_date_iso,
@@ -109,12 +109,16 @@ def finalize_nightly_usage(results: list[dict[str, Any]], target_date_iso: str) 
 def schedule_nightly_usage_aggregation(target_date_iso: str | None = None) -> dict[str, Any]:
     """Celery Beat entrypoint launching a parallel chord across all active tenants."""
     target_iso = target_date_iso or (timezone.now().date() - timedelta(days=1)).isoformat()
-    tenant_ids = [str(tid) for tid in Tenant.objects.filter(is_active=True).values_list("id", flat=True)]
+    tenant_ids = [
+        str(tid) for tid in Tenant.objects.filter(is_active=True).values_list("id", flat=True)
+    ]
     if not tenant_ids:
         return {"date": target_iso, "tenants_scheduled": 0}
 
     header = [aggregate_tenant_usage.s(tid, target_iso) for tid in tenant_ids]
     callback = finalize_nightly_usage.s(target_iso)
     chord(header)(callback)
-    logger.info("nightly_usage_chord_dispatched", date=target_iso, tenants_scheduled=len(tenant_ids))
+    logger.info(
+        "nightly_usage_chord_dispatched", date=target_iso, tenants_scheduled=len(tenant_ids)
+    )
     return {"date": target_iso, "tenants_scheduled": len(tenant_ids)}

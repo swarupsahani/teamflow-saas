@@ -46,7 +46,9 @@ def deliver_webhook(self, *, delivery_id: str, tenant_id: str) -> dict[str, obje
                 status=DeliveryStatus.FAILED,
                 last_error=f"SSRF check blocked delivery: {exc}",
             )
-        logger.warning("webhook_ssrf_blocked", delivery_id=delivery_id, tenant_id=tenant_id, error=str(exc))
+        logger.warning(
+            "webhook_ssrf_blocked", delivery_id=delivery_id, tenant_id=tenant_id, error=str(exc)
+        )
         return {"status": "blocked", "reason": str(exc)}
 
     body = WebhookService.serialize_envelope(event, payload, delivery_id)
@@ -61,30 +63,32 @@ def deliver_webhook(self, *, delivery_id: str, tenant_id: str) -> dict[str, obje
     }
 
     try:
-        with httpx.Client(
-            timeout=settings.WEBHOOK_TIMEOUT_SECONDS,
-            follow_redirects=False,  # Never follow redirects that could jump to internal hosts
-        ) as client:
-            with client.stream("POST", url, content=body, headers=headers) as response:
-                # Enforce response body size cap
-                read_bytes = 0
-                for chunk in response.iter_bytes():
-                    read_bytes += len(chunk)
-                    if read_bytes > settings.WEBHOOK_MAX_RESPONSE_BYTES:
-                        raise ValueError("Webhook response exceeded maximum allowed size.")
+        with (
+            httpx.Client(
+                timeout=settings.WEBHOOK_TIMEOUT_SECONDS,
+                follow_redirects=False,  # Never follow redirects that could jump to internal hosts
+            ) as client,
+            client.stream("POST", url, content=body, headers=headers) as response,
+        ):
+            # Enforce response body size cap
+            read_bytes = 0
+            for chunk in response.iter_bytes():
+                read_bytes += len(chunk)
+                if read_bytes > settings.WEBHOOK_MAX_RESPONSE_BYTES:
+                    raise ValueError("Webhook response exceeded maximum allowed size.")
 
-                if 200 <= response.status_code < 300:
-                    with tenant_db_context(tenant_id):
-                        WebhookDelivery.objects.filter(tenant_id=tenant_id, id=delivery_id).update(
-                            status=DeliveryStatus.SUCCEEDED,
-                            response_status=response.status_code,
-                            last_error="",
-                            next_retry_at=None,
-                        )
-                    return {"status": "succeeded", "http_status": response.status_code}
-                raise RuntimeError(f"Non-2xx status code: {response.status_code}")
+            if 200 <= response.status_code < 300:
+                with tenant_db_context(tenant_id):
+                    WebhookDelivery.objects.filter(tenant_id=tenant_id, id=delivery_id).update(
+                        status=DeliveryStatus.SUCCEEDED,
+                        response_status=response.status_code,
+                        last_error="",
+                        next_retry_at=None,
+                    )
+                return {"status": "succeeded", "http_status": response.status_code}
+            raise RuntimeError(f"Non-2xx status code: {response.status_code}")
     except Exception as exc:
-        countdown = min(3600, (2 ** self.request.retries) * 15)
+        countdown = min(3600, (2**self.request.retries) * 15)
         next_retry = timezone.now() + timedelta(seconds=countdown)
         is_final = self.request.retries >= self.max_retries
         with tenant_db_context(tenant_id):

@@ -112,7 +112,7 @@ class AuthService:
         role_name: str,
         scopes: list[str],
         email: str | None = None,
-        token_type: str = "user",
+        token_type: str = "user",  # noqa: S107
     ) -> tuple[str, int]:
         signing_key = SigningKeyService.get_active_key()
         now = datetime.now(UTC)
@@ -200,7 +200,7 @@ class AuthService:
 
         if connection.vendor == "postgresql":
             try:
-                with connection.cursor() as cursor:
+                with transaction.atomic(), connection.cursor() as cursor:
                     cursor.execute(
                         "SELECT membership_id, tenant_id FROM resolve_user_membership(%s, %s)",
                         [str(user_id), tenant_slug],
@@ -219,7 +219,12 @@ class AuthService:
                         return None
                     return membership.tenant, membership
             except Exception:
-                pass
+                # Fallback for non-RLS owner/test environments
+                import logging
+
+                logging.getLogger(__name__).debug(
+                    "resolve_user_membership RPC unavailable; using ORM fallback"
+                )
 
         memberships_qs = Membership.objects.select_related("tenant", "role").filter(
             user_id=user_id, is_active=True, tenant__is_active=True
@@ -295,9 +300,9 @@ class AuthService:
 
         if stored.revoked_at is not None:
             # Reuse detection: revoke entire token family on replay attempt
-            RefreshToken.objects.filter(
-                family_id=stored.family_id, revoked_at__isnull=True
-            ).update(revoked_at=timezone.now())
+            RefreshToken.objects.filter(family_id=stored.family_id, revoked_at__isnull=True).update(
+                revoked_at=timezone.now()
+            )
             raise ForbiddenError("Refresh token has been revoked (reuse detected).")
 
         if stored.expires_at < timezone.now():

@@ -18,6 +18,10 @@ urlpatterns = [
     path("invitations/", InvitationCreateView.as_view(), name="invitation-create"),
     path("invitations/accept/", InvitationAcceptView.as_view(), name="invitation-accept"),
     path("members/", MemberListView.as_view(), name="member-list"),
-    path("members/<uuid:membership_id>/role/", MemberRoleUpdateView.as_view(), name="member-role-update"),
+    path(
+        "members/<uuid:membership_id>/role/",
+        MemberRoleUpdateView.as_view(),
+        name="member-role-update",
+    ),
     path("dashboard/stats/", DashboardStatsView.as_view(), name="dashboard-stats"),
 ]

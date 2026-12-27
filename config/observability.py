@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from contextlib import suppress
 from typing import Any
 
 import structlog
@@ -40,7 +41,7 @@ def add_otel_trace_context(
     event_dict: dict[str, Any],
 ) -> dict[str, Any]:
     """Attach active OpenTelemetry trace_id and span_id for correlated logs."""
-    try:
+    with suppress(Exception):
         from opentelemetry import trace
 
         span = trace.get_current_span()
@@ -48,8 +49,6 @@ def add_otel_trace_context(
         if ctx is not None and ctx.is_valid:
             event_dict["trace_id"] = format(ctx.trace_id, "032x")
             event_dict["span_id"] = format(ctx.span_id, "016x")
-    except Exception:
-        pass
     return event_dict
 
 
@@ -126,33 +125,25 @@ def configure_otel(service_name: str = "teamflow-web", instrument_django: bool =
 
             DjangoInstrumentor().instrument()
 
-        try:
+        with suppress(Exception):
             from opentelemetry.instrumentation.psycopg import PsycopgInstrumentor
 
             PsycopgInstrumentor().instrument()
-        except Exception:
-            pass
 
-        try:
+        with suppress(Exception):
             from opentelemetry.instrumentation.redis import RedisInstrumentor
 
             RedisInstrumentor().instrument()
-        except Exception:
-            pass
 
-        try:
+        with suppress(Exception):
             from opentelemetry.instrumentation.celery import CeleryInstrumentor
 
             CeleryInstrumentor().instrument()
-        except Exception:
-            pass
 
-        try:
+        with suppress(Exception):
             from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
             HTTPXClientInstrumentor().instrument()
-        except Exception:
-            pass
 
         _otel_initialized = True
     except Exception:

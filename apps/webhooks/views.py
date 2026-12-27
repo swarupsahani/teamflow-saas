@@ -34,7 +34,9 @@ class WebhookListCreateView(APIView):
     def get(self, request: Request) -> Response:
         tenant_id = get_auth_context(request)["tenant_id"]
         with tenant_db_context(tenant_id):
-            endpoints = list(WebhookEndpoint.objects.filter(tenant_id=tenant_id).order_by("-created_at"))
+            endpoints = list(
+                WebhookEndpoint.objects.filter(tenant_id=tenant_id).order_by("-created_at")
+            )
         return Response({"data": WebhookEndpointSerializer(endpoints, many=True).data})
 
     @extend_schema(request=WebhookCreateSerializer, tags=["Webhooks"])

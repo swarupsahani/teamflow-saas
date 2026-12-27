@@ -18,7 +18,7 @@ from apps.webhooks.ssrf import UnsafeWebhookURLError, validate_webhook_url
 
 
 def sign_webhook_payload(secret: str, timestamp: str, body: bytes) -> str:
-    signed_content = f"{timestamp}.".encode("utf-8") + body
+    signed_content = f"{timestamp}.".encode() + body
     digest = hmac.new(secret.encode("utf-8"), signed_content, hashlib.sha256).hexdigest()
     return f"t={timestamp},v1={digest}"
 
@@ -90,9 +90,7 @@ class WebhookService:
         payload: dict[str, Any],
     ) -> list[str]:
         """Create pending delivery records and schedule async Celery delivery after commit."""
-        endpoints = list(
-            WebhookEndpoint.objects.filter(tenant_id=tenant_id, is_active=True)
-        )
+        endpoints = list(WebhookEndpoint.objects.filter(tenant_id=tenant_id, is_active=True))
         delivery_ids: list[str] = []
         for ep in endpoints:
             if ep.events and event not in ep.events and "*" not in ep.events:
@@ -111,7 +109,9 @@ class WebhookService:
 
             tid = str(tenant_id)
             transaction.on_commit(
-                lambda: [deliver_webhook.delay(delivery_id=did, tenant_id=tid) for did in delivery_ids]
+                lambda: [
+                    deliver_webhook.delay(delivery_id=did, tenant_id=tid) for did in delivery_ids
+                ]
             )
         return delivery_ids
 

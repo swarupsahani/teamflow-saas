@@ -177,7 +177,7 @@ class TenancyService:
         invitation_tenant_id = None
         if connection.vendor == "postgresql":
             try:
-                with connection.cursor() as cursor:
+                with transaction.atomic(), connection.cursor() as cursor:
                     cursor.execute(
                         "SELECT invitation_id, tenant_id FROM resolve_invitation_by_hash(%s)",
                         [token_hash],
@@ -186,7 +186,11 @@ class TenancyService:
                 if row is not None:
                     invitation_tenant_id = row[1]
             except Exception:
-                pass
+                import logging
+
+                logging.getLogger(__name__).debug(
+                    "resolve_invitation_by_hash RPC unavailable; using ORM fallback"
+                )
 
         if invitation_tenant_id is not None:
             with tenant_db_context(invitation_tenant_id):

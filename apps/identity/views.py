@@ -44,7 +44,12 @@ class LoginView(APIView):
         )
         return Response(
             {
-                "tenant": {"id": str(tenant.id), "name": tenant.name, "slug": tenant.slug, "plan": tenant.plan},
+                "tenant": {
+                    "id": str(tenant.id),
+                    "name": tenant.name,
+                    "slug": tenant.slug,
+                    "plan": tenant.plan,
+                },
                 "user": {
                     "id": str(user.id),
                     "email": user.email,

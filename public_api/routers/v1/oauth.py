@@ -23,7 +23,12 @@ async def token_endpoint(
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"error": {"code": "unsupported_grant_type", "message": "Only client_credentials is supported."}},
+            detail={
+                "error": {
+                    "code": "unsupported_grant_type",
+                    "message": "Only client_credentials is supported.",
+                }
+            },
         )
     result = await issue_oauth_token(
         session,

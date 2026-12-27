@@ -35,7 +35,9 @@ class Project(TenantScopedModel):
         db_table = "projects"
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["tenant", "status", "-created_at"], name="idx_project_tenant_status"),
+            models.Index(
+                fields=["tenant", "status", "-created_at"], name="idx_project_tenant_status"
+            ),
         ]
 
     def __str__(self) -> str:

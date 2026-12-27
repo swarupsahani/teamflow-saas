@@ -58,7 +58,9 @@ def decode_cursor(cursor: str, expected_sort_field: str) -> tuple[str, str]:
     return str(data["v"]), str(data["id"])
 
 
-def parse_sort(sort_param: str | None, allowed: set[str], default: str = "-created_at") -> tuple[str, bool]:
+def parse_sort(
+    sort_param: str | None, allowed: set[str], default: str = "-created_at"
+) -> tuple[str, bool]:
     spec = sort_param or default
     descending = spec.startswith("-")
     field = spec.lstrip("-")

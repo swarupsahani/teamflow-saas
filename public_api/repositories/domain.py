@@ -17,7 +17,9 @@ def _parse_cursor_value(field: str, raw_val: str):
     return raw_val
 
 
-def _apply_keyset(stmt, model, field: str, descending: bool, cursor_val: str | None, cursor_id: str | None):
+def _apply_keyset(
+    stmt, model, field: str, descending: bool, cursor_val: str | None, cursor_id: str | None
+):
     col = getattr(model, field)
     id_col = model.id
     if cursor_val is not None and cursor_id is not None:
@@ -56,7 +58,9 @@ class ProjectRepository:
         return list((await session.execute(stmt)).scalars().all())
 
     @staticmethod
-    async def get_by_id(session: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID) -> Project | None:
+    async def get_by_id(
+        session: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID
+    ) -> Project | None:
         stmt = select(Project).where(Project.tenant_id == tenant_id, Project.id == project_id)
         return (await session.execute(stmt)).scalar_one_or_none()
 
@@ -91,7 +95,9 @@ class TaskRepository:
         return list((await session.execute(stmt)).scalars().all())
 
     @staticmethod
-    async def get_by_id(session: AsyncSession, tenant_id: uuid.UUID, task_id: uuid.UUID) -> Task | None:
+    async def get_by_id(
+        session: AsyncSession, tenant_id: uuid.UUID, task_id: uuid.UUID
+    ) -> Task | None:
         stmt = select(Task).where(Task.tenant_id == tenant_id, Task.id == task_id)
         return (await session.execute(stmt)).scalar_one_or_none()
 
@@ -117,7 +123,9 @@ class CommentRepository:
         return list((await session.execute(stmt)).scalars().all())
 
     @staticmethod
-    async def get_by_id(session: AsyncSession, tenant_id: uuid.UUID, comment_id: uuid.UUID) -> Comment | None:
+    async def get_by_id(
+        session: AsyncSession, tenant_id: uuid.UUID, comment_id: uuid.UUID
+    ) -> Comment | None:
         stmt = select(Comment).where(Comment.tenant_id == tenant_id, Comment.id == comment_id)
         return (await session.execute(stmt)).scalar_one_or_none()
 

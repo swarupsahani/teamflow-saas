@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -37,7 +37,7 @@ API_LATENCY = Histogram(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_otel(service_name=settings.otel_service_name, instrument_django=False)
-    try:
+    with suppress(Exception):
         from opentelemetry.instrumentation.asyncpg import AsyncPGInstrumentor
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
         from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
@@ -45,8 +45,6 @@ async def lifespan(app: FastAPI):
         FastAPIInstrumentor.instrument_app(app)
         SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
         AsyncPGInstrumentor().instrument()
-    except Exception:
-        pass
     yield
     await engine.dispose()
 

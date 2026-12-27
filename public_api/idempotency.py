@@ -23,7 +23,9 @@ from public_api.models.owned import IdempotencyRecord
 
 
 def compute_request_hash(payload: dict[str, Any]) -> str:
-    canonical = json.dumps(payload, separators=(",", ":"), sort_keys=True, default=str).encode("utf-8")
+    canonical = json.dumps(payload, separators=(",", ":"), sort_keys=True, default=str).encode(
+        "utf-8"
+    )
     return hashlib.sha256(canonical).hexdigest()
 
 

@@ -23,7 +23,9 @@ class Notification(TenantScopedModel):
         db_table = "notifications"
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["tenant", "user", "is_read", "-created_at"], name="idx_notif_user"),
+            models.Index(
+                fields=["tenant", "user", "is_read", "-created_at"], name="idx_notif_user"
+            ),
         ]
 
     def __str__(self) -> str:

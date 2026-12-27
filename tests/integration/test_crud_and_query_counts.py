@@ -73,8 +73,12 @@ def test_list_endpoints_bounded_query_count(api_client, tenant_a, django_assert_
     actor = tenant_a["user"]
     project = ProjectService.create_project(tenant_id=tid, actor=actor, name="QCount Project")
     for idx in range(5):
-        task = TaskService.create_task(tenant_id=tid, actor=actor, project_id=project.id, title=f"Task {idx}")
-        CommentService.create_comment(tenant_id=tid, actor=actor, task_id=task.id, content=f"Note {idx}")
+        task = TaskService.create_task(
+            tenant_id=tid, actor=actor, project_id=project.id, title=f"Task {idx}"
+        )
+        CommentService.create_comment(
+            tenant_id=tid, actor=actor, task_id=task.id, content=f"Note {idx}"
+        )
 
     headers = tenant_a["auth_headers"]
     # Queries should stay O(1) (no N+1) regardless of row count

@@ -78,7 +78,11 @@ class CommentService:
             comment = CommentRepository.get_by_id(tenant_id, comment_id)
             if comment is None:
                 raise ResourceNotFoundError("Comment not found.")
-            if actor_role == RoleName.MEMBER and actor is not None and comment.author_id != actor.id:
+            if (
+                actor_role == RoleName.MEMBER
+                and actor is not None
+                and comment.author_id != actor.id
+            ):
                 raise ForbiddenError("Members can only edit their own comments.")
             comment.content = content.strip()
             comment.save(update_fields=["content", "updated_at"])
@@ -97,7 +101,11 @@ class CommentService:
             comment = CommentRepository.get_by_id(tenant_id, comment_id)
             if comment is None:
                 raise ResourceNotFoundError("Comment not found.")
-            if actor_role == RoleName.MEMBER and actor is not None and comment.author_id != actor.id:
+            if (
+                actor_role == RoleName.MEMBER
+                and actor is not None
+                and comment.author_id != actor.id
+            ):
                 raise ForbiddenError("Members can only delete their own comments.")
             cid = str(comment.id)
             comment.delete()

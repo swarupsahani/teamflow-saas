@@ -42,14 +42,20 @@ def validate_webhook_url(url: str, *, allow_http: bool = False) -> list[str]:
     parsed = urlparse(url.strip())
     allowed_schemes = {"https", "http"} if allow_http else {"https"}
     if parsed.scheme.lower() not in allowed_schemes:
-        raise UnsafeWebhookURLError(f"Webhook URL scheme must be {' or '.join(sorted(allowed_schemes))}.")
+        raise UnsafeWebhookURLError(
+            f"Webhook URL scheme must be {' or '.join(sorted(allowed_schemes))}."
+        )
     if not parsed.hostname:
         raise UnsafeWebhookURLError("Webhook URL must include a valid hostname.")
     if parsed.username or parsed.password:
         raise UnsafeWebhookURLError("Webhook URL must not contain embedded credentials.")
 
     hostname = parsed.hostname.lower().rstrip(".")
-    if hostname in _BLOCKED_HOSTNAMES or hostname.endswith(".local") or hostname.endswith(".internal"):
+    if (
+        hostname in _BLOCKED_HOSTNAMES
+        or hostname.endswith(".local")
+        or hostname.endswith(".internal")
+    ):
         raise UnsafeWebhookURLError(f"Webhook hostname '{hostname}' is blocked.")
 
     # Direct IP literal check
@@ -65,7 +71,11 @@ def validate_webhook_url(url: str, *, allow_http: bool = False) -> list[str]:
 
     # DNS resolution check (all A and AAAA records must be public)
     try:
-        addr_info = socket.getaddrinfo(hostname, parsed.port or (443 if parsed.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
+        addr_info = socket.getaddrinfo(
+            hostname,
+            parsed.port or (443 if parsed.scheme == "https" else 80),
+            proto=socket.IPPROTO_TCP,
+        )
     except socket.gaierror as exc:
         raise UnsafeWebhookURLError(f"Could not resolve webhook host '{hostname}'.") from exc
 

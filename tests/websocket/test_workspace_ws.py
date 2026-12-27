@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import pytest
+from channels.layers import get_channel_layer
 from channels.routing import URLRouter
 from channels.testing import WebsocketCommunicator
 
 from apps.notifications.routing import websocket_urlpatterns
-from apps.notifications.services import NotificationService
+from apps.notifications.services import tenant_group_name
 from apps.notifications.ws_auth import JWTAuthMiddleware
 
 
@@ -38,12 +39,11 @@ async def test_websocket_isolates_events_per_tenant(tenant_a, tenant_b):
     assert welcome_a["data"]["tenant_id"] == str(tenant_a["tenant"].id)
     assert welcome_b["data"]["tenant_id"] == str(tenant_b["tenant"].id)
 
-    # Broadcast ONLY to Tenant A
-    NotificationService.broadcast_event(
-        tenant_id=tenant_a["tenant"].id,
-        event="task.created",
-        data={"title": "Isolated Task"},
-        on_commit=False,
+    # Broadcast ONLY to Tenant A using the active async event loop
+    channel_layer = get_channel_layer()
+    await channel_layer.group_send(
+        tenant_group_name(tenant_a["tenant"].id),
+        {"type": "workspace.event", "event": "task.created", "data": {"title": "Isolated Task"}},
     )
 
     msg_a = await comm_a.receive_json_from()

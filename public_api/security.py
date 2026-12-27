@@ -89,13 +89,17 @@ async def decode_and_verify_jwt(token: str) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"error": {"code": "jwks_unavailable", "message": "Signing key service unavailable."}},
+            detail={
+                "error": {"code": "jwks_unavailable", "message": "Signing key service unavailable."}
+            },
         ) from exc
 
     if jwk is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"error": {"code": "unknown_kid", "message": "Token signing key is not recognized."}},
+            detail={
+                "error": {"code": "unknown_kid", "message": "Token signing key is not recognized."}
+            },
         )
 
     try:
@@ -115,7 +119,9 @@ async def decode_and_verify_jwt(token: str) -> dict[str, Any]:
     except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"error": {"code": "invalid_token", "message": "Access token validation failed."}},
+            detail={
+                "error": {"code": "invalid_token", "message": "Access token validation failed."}
+            },
         ) from exc
 
 

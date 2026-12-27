@@ -63,11 +63,17 @@ async def issue_oauth_token(
         client_row = None
         try:
             row = (
-                await session.execute(
-                    text("SELECT id, tenant_id, client_id, secret_hash, scopes, is_active FROM resolve_oauth_client(:cid)"),
-                    {"cid": client_id},
+                (
+                    await session.execute(
+                        text(
+                            "SELECT id, tenant_id, client_id, secret_hash, scopes, is_active FROM resolve_oauth_client(:cid)"
+                        ),
+                        {"cid": client_id},
+                    )
                 )
-            ).mappings().first()
+                .mappings()
+                .first()
+            )
             if row is not None:
                 client_row = dict(row)
         except Exception:
@@ -92,14 +98,18 @@ async def issue_oauth_token(
         if client_row is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail={"error": {"code": "invalid_client", "message": "Invalid client credentials."}},
+                detail={
+                    "error": {"code": "invalid_client", "message": "Invalid client credentials."}
+                },
             )
         try:
             _argon2.verify(client_row["secret_hash"], client_secret)
         except VerifyMismatchError as exc:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail={"error": {"code": "invalid_client", "message": "Invalid client credentials."}},
+                detail={
+                    "error": {"code": "invalid_client", "message": "Invalid client credentials."}
+                },
             ) from exc
 
         raw_scopes = client_row["scopes"] or []
@@ -113,7 +123,9 @@ async def issue_oauth_token(
             if not requested.issubset(allowed):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail={"error": {"code": "invalid_scope", "message": "Scope exceeds client grant."}},
+                    detail={
+                        "error": {"code": "invalid_scope", "message": "Scope exceeds client grant."}
+                    },
                 )
             granted = sorted(requested)
         else:
@@ -135,7 +147,12 @@ async def issue_oauth_token(
         if signing_key is None:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail={"error": {"code": "no_signing_key", "message": "No active signing key configured."}},
+                detail={
+                    "error": {
+                        "code": "no_signing_key",
+                        "message": "No active signing key configured.",
+                    }
+                },
             )
 
     now = datetime.now(UTC)
@@ -166,7 +183,9 @@ async def issue_oauth_token(
     }
 
 
-def _paginate_rows(rows: list[Any], limit: int, sort_field: str) -> tuple[list[Any], str | None, bool]:
+def _paginate_rows(
+    rows: list[Any], limit: int, sort_field: str
+) -> tuple[list[Any], str | None, bool]:
     has_more = len(rows) > limit
     page = rows[:limit]
     next_cursor = None
@@ -209,11 +228,16 @@ class ProjectService:
         }
 
     @staticmethod
-    async def get_project(session: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID) -> dict[str, Any]:
+    async def get_project(
+        session: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID
+    ) -> dict[str, Any]:
         async with tenant_transaction(session, tenant_id):
             proj = await ProjectRepository.get_by_id(session, tenant_id, project_id)
             if proj is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Project not found."}})
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Project not found."}},
+                )
             return ProjectOut.model_validate(proj).model_dump(mode="json")
 
     @staticmethod
@@ -270,7 +294,10 @@ class ProjectService:
         async with tenant_transaction(session, tenant_id):
             proj = await ProjectRepository.get_by_id(session, tenant_id, project_id)
             if proj is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Project not found."}})
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Project not found."}},
+                )
             for field, val in payload.model_dump(exclude_unset=True).items():
                 setattr(proj, field, val)
             proj.updated_at = datetime.now(UTC)
@@ -287,7 +314,10 @@ class ProjectService:
         async with tenant_transaction(session, principal.tenant_id):
             proj = await ProjectRepository.get_by_id(session, principal.tenant_id, project_id)
             if proj is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Project not found."}})
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Project not found."}},
+                )
             await record_audit_log(
                 session,
                 tenant_id=principal.tenant_id,
@@ -337,11 +367,16 @@ class TaskService:
         }
 
     @staticmethod
-    async def get_task(session: AsyncSession, tenant_id: uuid.UUID, task_id: uuid.UUID) -> dict[str, Any]:
+    async def get_task(
+        session: AsyncSession, tenant_id: uuid.UUID, task_id: uuid.UUID
+    ) -> dict[str, Any]:
         async with tenant_transaction(session, tenant_id):
             task = await TaskRepository.get_by_id(session, tenant_id, task_id)
             if task is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Task not found."}})
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Task not found."}},
+                )
             return TaskOut.model_validate(task).model_dump(mode="json")
 
     @staticmethod
@@ -364,11 +399,15 @@ class TaskService:
             if not reserved:
                 return int(cached_status or 200), dict(cached_body or {})
 
-            proj = await ProjectRepository.get_by_id(session, principal.tenant_id, payload.project_id)
+            proj = await ProjectRepository.get_by_id(
+                session, principal.tenant_id, payload.project_id
+            )
             if proj is None:
                 raise HTTPException(
                     status_code=404,
-                    detail={"error": {"code": "not_found", "message": "Project not found in workspace."}},
+                    detail={
+                        "error": {"code": "not_found", "message": "Project not found in workspace."}
+                    },
                 )
             now = datetime.now(UTC)
             task = Task(
@@ -408,13 +447,25 @@ class TaskService:
         async with tenant_transaction(session, principal.tenant_id):
             task = await TaskRepository.get_by_id(session, principal.tenant_id, task_id)
             if task is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Task not found."}})
-            if principal.role == "member" and principal.user_uuid is not None:
-                if task.assignee_id != principal.user_uuid and task.created_by_id != principal.user_uuid:
-                    raise HTTPException(
-                        status_code=403,
-                        detail={"error": {"code": "forbidden", "message": "Members can only update own/assigned tasks."}},
-                    )
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Task not found."}},
+                )
+            if (
+                principal.role == "member"
+                and principal.user_uuid is not None
+                and task.assignee_id != principal.user_uuid
+                and task.created_by_id != principal.user_uuid
+            ):
+                raise HTTPException(
+                    status_code=403,
+                    detail={
+                        "error": {
+                            "code": "forbidden",
+                            "message": "Members can only update own/assigned tasks.",
+                        }
+                    },
+                )
             for field, val in payload.model_dump(exclude_unset=True).items():
                 setattr(task, field, val)
             task.updated_at = datetime.now(UTC)
@@ -422,11 +473,16 @@ class TaskService:
             return TaskOut.model_validate(task).model_dump(mode="json")
 
     @staticmethod
-    async def delete_task(session: AsyncSession, *, principal: AuthPrincipal, task_id: uuid.UUID) -> None:
+    async def delete_task(
+        session: AsyncSession, *, principal: AuthPrincipal, task_id: uuid.UUID
+    ) -> None:
         async with tenant_transaction(session, principal.tenant_id):
             task = await TaskRepository.get_by_id(session, principal.tenant_id, task_id)
             if task is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Task not found."}})
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Task not found."}},
+                )
             await record_audit_log(
                 session,
                 tenant_id=principal.tenant_id,
@@ -470,11 +526,16 @@ class CommentService:
         }
 
     @staticmethod
-    async def get_comment(session: AsyncSession, tenant_id: uuid.UUID, comment_id: uuid.UUID) -> dict[str, Any]:
+    async def get_comment(
+        session: AsyncSession, tenant_id: uuid.UUID, comment_id: uuid.UUID
+    ) -> dict[str, Any]:
         async with tenant_transaction(session, tenant_id):
             comment = await CommentRepository.get_by_id(session, tenant_id, comment_id)
             if comment is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Comment not found."}})
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Comment not found."}},
+                )
             return CommentOut.model_validate(comment).model_dump(mode="json")
 
     @staticmethod
@@ -501,7 +562,9 @@ class CommentService:
             if task is None:
                 raise HTTPException(
                     status_code=404,
-                    detail={"error": {"code": "not_found", "message": "Task not found in workspace."}},
+                    detail={
+                        "error": {"code": "not_found", "message": "Task not found in workspace."}
+                    },
                 )
             now = datetime.now(UTC)
             comment = Comment(
@@ -536,11 +599,23 @@ class CommentService:
         async with tenant_transaction(session, principal.tenant_id):
             comment = await CommentRepository.get_by_id(session, principal.tenant_id, comment_id)
             if comment is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Comment not found."}})
-            if principal.role == "member" and principal.user_uuid is not None and comment.author_id != principal.user_uuid:
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Comment not found."}},
+                )
+            if (
+                principal.role == "member"
+                and principal.user_uuid is not None
+                and comment.author_id != principal.user_uuid
+            ):
                 raise HTTPException(
                     status_code=403,
-                    detail={"error": {"code": "forbidden", "message": "Members can only edit their own comments."}},
+                    detail={
+                        "error": {
+                            "code": "forbidden",
+                            "message": "Members can only edit their own comments.",
+                        }
+                    },
                 )
             comment.content = payload.content.strip()
             comment.updated_at = datetime.now(UTC)
@@ -548,15 +623,29 @@ class CommentService:
             return CommentOut.model_validate(comment).model_dump(mode="json")
 
     @staticmethod
-    async def delete_comment(session: AsyncSession, *, principal: AuthPrincipal, comment_id: uuid.UUID) -> None:
+    async def delete_comment(
+        session: AsyncSession, *, principal: AuthPrincipal, comment_id: uuid.UUID
+    ) -> None:
         async with tenant_transaction(session, principal.tenant_id):
             comment = await CommentRepository.get_by_id(session, principal.tenant_id, comment_id)
             if comment is None:
-                raise HTTPException(status_code=404, detail={"error": {"code": "not_found", "message": "Comment not found."}})
-            if principal.role == "member" and principal.user_uuid is not None and comment.author_id != principal.user_uuid:
+                raise HTTPException(
+                    status_code=404,
+                    detail={"error": {"code": "not_found", "message": "Comment not found."}},
+                )
+            if (
+                principal.role == "member"
+                and principal.user_uuid is not None
+                and comment.author_id != principal.user_uuid
+            ):
                 raise HTTPException(
                     status_code=403,
-                    detail={"error": {"code": "forbidden", "message": "Members can only delete their own comments."}},
+                    detail={
+                        "error": {
+                            "code": "forbidden",
+                            "message": "Members can only delete their own comments.",
+                        }
+                    },
                 )
             await record_audit_log(
                 session,

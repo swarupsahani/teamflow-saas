@@ -123,9 +123,15 @@ class TaskService:
                 raise ResourceNotFoundError("Task not found.")
 
             # Object-level permission check for members
-            if actor_role == RoleName.MEMBER and actor is not None:
-                if task.assignee_id != actor.id and task.created_by_id != actor.id:
-                    raise ForbiddenError("Members can only modify tasks assigned to or created by them.")
+            if (
+                actor_role == RoleName.MEMBER
+                and actor is not None
+                and task.assignee_id != actor.id
+                and task.created_by_id != actor.id
+            ):
+                raise ForbiddenError(
+                    "Members can only modify tasks assigned to or created by them."
+                )
 
             previous_status = task.status
             previous_assignee = task.assignee_id

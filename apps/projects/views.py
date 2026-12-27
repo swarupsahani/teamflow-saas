@@ -14,7 +14,15 @@ from apps.tenancy.permissions import get_auth_context, require_permission
 class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
-        fields = ["id", "name", "description", "status", "created_by_id", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "name",
+            "description",
+            "status",
+            "created_by_id",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["id", "created_by_id", "created_at", "updated_at"]
 
 

@@ -77,14 +77,18 @@ class CurrentTenantView(APIView):
         tenant_id = get_auth_context(request)["tenant_id"]
         tenant = TenantRepository.get_by_id(tenant_id)
         if tenant is None:
-            return Response({"error": {"code": "not_found", "message": "Tenant not found."}}, status=404)
+            return Response(
+                {"error": {"code": "not_found", "message": "Tenant not found."}}, status=404
+            )
         return Response(TenantSerializer(tenant).data)
 
 
 class InvitationCreateView(APIView):
     permission_classes = [require_permission("members:invite")]
 
-    @extend_schema(request=InvitationCreateSerializer, responses=InvitationSerializer, tags=["Invitations"])
+    @extend_schema(
+        request=InvitationCreateSerializer, responses=InvitationSerializer, tags=["Invitations"]
+    )
     def post(self, request: Request) -> Response:
         serializer = InvitationCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

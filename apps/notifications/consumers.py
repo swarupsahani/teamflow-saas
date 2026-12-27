@@ -46,7 +46,9 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
         try:
             payload = json.loads(text_data)
         except json.JSONDecodeError:
-            await self.send(text_data=json.dumps({"event": "error", "data": {"message": "Invalid JSON"}}))
+            await self.send(
+                text_data=json.dumps({"event": "error", "data": {"message": "Invalid JSON"}})
+            )
             return
 
         if payload.get("action") == "ping":

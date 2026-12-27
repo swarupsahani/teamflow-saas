@@ -31,7 +31,7 @@ def test_signup_creates_tenant_owner_roles_and_billing_atomically():
     )
     assert membership.role.name == RoleName.OWNER
     assert BillingAccount.objects.filter(tenant=tenant, plan="pro").exists()
-    assert user.password.startswith("$argon2")
+    assert user.password.startswith("argon2$")
     assert AuditLog.objects.filter(tenant=tenant, action="tenant.created").exists()
 
 

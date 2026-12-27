@@ -6,5 +6,9 @@ from apps.notifications.views import NotificationListView, NotificationMarkReadV
 
 urlpatterns = [
     path("notifications/", NotificationListView.as_view(), name="notification-list"),
-    path("notifications/<uuid:notification_id>/read/", NotificationMarkReadView.as_view(), name="notification-read"),
+    path(
+        "notifications/<uuid:notification_id>/read/",
+        NotificationMarkReadView.as_view(),
+        name="notification-read",
+    ),
 ]

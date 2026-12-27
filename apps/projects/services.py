@@ -65,13 +65,19 @@ class ProjectService:
                 status=status,
                 created_by=actor,
             )
-            payload = {"project_id": str(project.id), "name": project.name, "status": project.status}
+            payload = {
+                "project_id": str(project.id),
+                "name": project.name,
+                "status": project.status,
+            }
             NotificationService.broadcast_event(
                 tenant_id=tenant_id,
                 event="project.created",
                 data=payload,
             )
-            WebhookService.enqueue_event(tenant_id=tenant_id, event="project.created", payload=payload)
+            WebhookService.enqueue_event(
+                tenant_id=tenant_id, event="project.created", payload=payload
+            )
             TenantDashboardCacheService.invalidate_on_commit(tenant_id)
             AuditService.record(
                 tenant_id=tenant_id,
@@ -101,13 +107,19 @@ class ProjectService:
                 if field in updates:
                     setattr(project, field, updates[field])
             project.save()
-            payload = {"project_id": str(project.id), "name": project.name, "status": project.status}
+            payload = {
+                "project_id": str(project.id),
+                "name": project.name,
+                "status": project.status,
+            }
             NotificationService.broadcast_event(
                 tenant_id=tenant_id,
                 event="project.updated",
                 data=payload,
             )
-            WebhookService.enqueue_event(tenant_id=tenant_id, event="project.updated", payload=payload)
+            WebhookService.enqueue_event(
+                tenant_id=tenant_id, event="project.updated", payload=payload
+            )
             TenantDashboardCacheService.invalidate_on_commit(tenant_id)
             AuditService.record(
                 tenant_id=tenant_id,

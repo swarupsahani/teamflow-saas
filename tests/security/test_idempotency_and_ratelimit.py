@@ -30,8 +30,10 @@ def test_request_hash_is_canonical():
 async def test_rate_limiter_returns_429_with_retry_after():
     fake_redis = AsyncMock()
     fake_redis.eval.return_value = (61, 42)
-    with patch("public_api.rate_limit.get_redis_client", return_value=fake_redis):
-        with pytest.raises(HTTPException) as exc:
-            await enforce_tenant_rate_limit(uuid.uuid4(), plan="free")
+    with (
+        patch("public_api.rate_limit.get_redis_client", return_value=fake_redis),
+        pytest.raises(HTTPException) as exc,
+    ):
+        await enforce_tenant_rate_limit(uuid.uuid4(), plan="free")
     assert exc.value.status_code == 429
     assert exc.value.headers["Retry-After"] == "42"
