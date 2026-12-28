@@ -34,8 +34,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     postgresql-client \
     curl \
     && rm -rf /var/lib/apt/lists/* \
-    && rm -f /usr/local/lib/python3.12/ensurepip/_bundled/setuptools*.whl \
-    && /usr/local/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' \
+    && find /usr /opt -depth \( -name 'setuptools' -o -name 'setuptools-*.dist-info' -o -name 'setuptools-*.egg-info' -o -name 'setuptools-*.whl' \) -exec rm -rf {} + \
     && groupadd --system --gid 10001 teamflow \
     && useradd --system --uid 10001 --gid teamflow --create-home teamflow
 
@@ -43,6 +42,9 @@ WORKDIR /app
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=teamflow:teamflow . /app
+
+# Ensure no vulnerable bundled setuptools metadata remains anywhere in runtime layers
+RUN find /usr /opt -depth \( -name 'setuptools' -o -name 'setuptools-*.dist-info' -o -name 'setuptools-*.egg-info' -o -name 'setuptools-*.whl' \) -exec rm -rf {} +
 
 USER teamflow
 
