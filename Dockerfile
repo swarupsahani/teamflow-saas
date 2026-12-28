@@ -20,7 +20,7 @@ RUN python -m venv /opt/venv \
 COPY apps ./apps
 COPY config ./config
 COPY public_api ./public_api
-RUN /opt/venv/bin/pip install --no-deps --no-build-isolation .
+RUN /opt/venv/bin/pip install --no-deps .
 
 FROM python:3.12-slim AS runtime
 
@@ -28,7 +28,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     libpq5 \
     postgresql-client \
     curl \
