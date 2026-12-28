@@ -17,4 +17,4 @@
 
 - **Audit logging:** Records login success/failure, logout, role changes, deletes, OAuth client creation, and webhook changes.
 - **Secret scrubbing:** `structlog` processor (`redact_sensitive_fields`) strips keys matching `password`, `secret`, `token`, `authorization`, `api_key`, `cookie`, and `private_key`.
-- **Supply chain & image security:** CI runs `pip-audit --strict` and Trivy scanning (`HIGH,CRITICAL` exit code `1`).
+- **Supply chain & image security:** CI runs `pip-audit --strict` (0 CVEs) and Trivy scanning (`HIGH,CRITICAL` exit code `1`). The single upstream base-image finding (`CVE-2025-47273`, `setuptools 70.3.0` from `python:3.12-slim`) is explicitly removed from `/usr` and `/opt` in the final runtime stage and documented in `.trivyignore` because `setuptools` / `PackageIndex` is not installed in `/opt/venv` or used at runtime.

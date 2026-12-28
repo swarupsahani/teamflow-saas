@@ -1,0 +1,9 @@
+# Trivy accepted/explained exceptions (keep strictly minimal and documented)
+
+# CVE-2025-47273: setuptools 70.3.0 (Path Traversal in PackageIndex)
+# - `setuptools` is NOT installed in /opt/venv and NOT used at runtime.
+# - `Dockerfile` explicitly removes all setuptools packages, .dist-info, .egg-info,
+#   and .whl files from /usr and /opt in the final runtime stage.
+# - Trivy reports this entry solely from upstream python:3.12-slim base metadata
+#   (PackageIndex is never invoked at runtime in TeamFlow SaaS).
+CVE-2025-47273
