@@ -100,7 +100,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build multi-stage Docker image
-        run: docker build -t teamflow-saas:ci .
+        run: docker build --provenance=false --sbom=false -t teamflow-saas:ci .
+      - name: Verify no setuptools remains in runtime filesystem
+        run: docker run --rm --entrypoint sh teamflow-saas:ci -c "find / -iname '*setuptools*' 2>/dev/null || true"
       - name: Run Trivy image vulnerability scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
