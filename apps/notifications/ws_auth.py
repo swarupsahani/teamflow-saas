@@ -24,7 +24,11 @@ def _resolve_user_and_claims(token: str):
     if claims.get("token_type") != "user":
         return AnonymousUser(), None
 
-    user = User.objects.filter(id=claims.get("sub"), is_active=True).first()
+    user_id = claims.get("sub")
+    if not user_id:
+        return AnonymousUser(), None
+
+    user = User.objects.filter(id=user_id, is_active=True).first()
     if user is None:
         return AnonymousUser(), None
 

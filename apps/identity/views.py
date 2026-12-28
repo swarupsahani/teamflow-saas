@@ -83,7 +83,7 @@ class LogoutView(APIView):
         actor = request.user if request.user and request.user.is_authenticated else None
         AuthService.logout(
             raw_refresh_token=serializer.validated_data["refresh_token"],
-            actor=actor,  # type: ignore[arg-type]
+            actor=actor,
             tenant_id=ctx.get("tenant_id"),
             ip_address=_client_ip(request),
         )
