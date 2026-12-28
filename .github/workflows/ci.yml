@@ -91,7 +91,7 @@ jobs:
         run: pytest --cov=apps --cov=public_api --cov-report=term-missing --cov-fail-under=80
       - name: Dependency vulnerability scan (pip-audit)
         run: |
-          pip freeze --exclude-editable | grep -viE '^(teamflow-saas|pip-audit)=' > /tmp/audit-reqs.txt
+          pip freeze --exclude-editable | grep -viE '^(teamflow-saas|pip-audit)([=@ ]|$)' > /tmp/audit-reqs.txt
           pip-audit -r /tmp/audit-reqs.txt --strict
 
   docker-build-and-scan:

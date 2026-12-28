@@ -16,7 +16,7 @@ class CommentRepository:
     ) -> QuerySet[Comment]:
         qs = Comment.objects.select_related("task", "author").filter(tenant_id=tenant_id)
         if task_id:
-            qs = qs.filter(task_id=task_id)
+            qs = qs.filter(task_id=uuid.UUID(task_id))
         return qs
 
     @staticmethod

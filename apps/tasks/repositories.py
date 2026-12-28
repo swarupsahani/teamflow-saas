@@ -21,13 +21,13 @@ class TaskRepository:
             tenant_id=tenant_id
         )
         if project_id:
-            qs = qs.filter(project_id=project_id)
+            qs = qs.filter(project_id=uuid.UUID(project_id))
         if status_filter:
             qs = qs.filter(status=status_filter)
         if priority:
             qs = qs.filter(priority=priority)
         if assignee_id:
-            qs = qs.filter(assignee_id=assignee_id)
+            qs = qs.filter(assignee_id=uuid.UUID(assignee_id))
         return qs
 
     @staticmethod
