@@ -18,7 +18,7 @@ from apps.notifications.ws_auth import JWTAuthMiddleware
 if "daphne.testing" not in sys.modules:
     _daphne_mod = types.ModuleType("daphne")
     _daphne_testing_mod = types.ModuleType("daphne.testing")
-    _daphne_testing_mod.DaphneProcess = object  # type: ignore[attr-defined]
+    _daphne_testing_mod.DaphneProcess = object
     sys.modules.setdefault("daphne", _daphne_mod)
     sys.modules["daphne.testing"] = _daphne_testing_mod
 
