@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
+import sys
+import types
+
 import pytest
 from channels.layers import get_channel_layer
 from channels.routing import URLRouter
-from channels.testing import WebsocketCommunicator
 
 from apps.notifications.routing import websocket_urlpatterns
 from apps.notifications.services import tenant_group_name
 from apps.notifications.ws_auth import JWTAuthMiddleware
+
+# `channels.testing.__init__` eagerly imports `daphne.testing` even though
+# `WebsocketCommunicator` does not use Daphne (we serve ASGI via Gunicorn + Uvicorn).
+if "daphne.testing" not in sys.modules:
+    _daphne_mod = types.ModuleType("daphne")
+    _daphne_testing_mod = types.ModuleType("daphne.testing")
+    _daphne_testing_mod.DaphneProcess = object  # type: ignore[attr-defined]
+    sys.modules.setdefault("daphne", _daphne_mod)
+    sys.modules["daphne.testing"] = _daphne_testing_mod
+
+from channels.testing import WebsocketCommunicator  # noqa: E402
 
 
 def _ws_app():
