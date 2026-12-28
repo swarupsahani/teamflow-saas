@@ -13,6 +13,7 @@ from apps.notifications.routing import websocket_urlpatterns
 from apps.notifications.services import tenant_group_name
 from apps.notifications.ws_auth import JWTAuthMiddleware
 
+
 def _ws_app():
     return JWTAuthMiddleware(URLRouter(websocket_urlpatterns))
 
